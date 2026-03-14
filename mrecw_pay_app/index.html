@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MRECW Pay</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --purple:#4B3BC4;--purple-dark:#2d1f8a;--purple-light:#6c5ce7;
+  --green:#00b894;--bg:#0a0a0f;--surface:#13131a;--surface2:#1e1e2a;--surface3:#252535;
+  --text:#ffffff;--text2:#aaaacc;--text3:#666688;--border:#2a2a3a;
+  --red:#e74c3c;--orange:#fd9644;
+}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;height:100vh;overflow:hidden;display:flex;flex-direction:column;max-width:430px;margin:0 auto}
+.screen{display:none;flex-direction:column;height:100%;overflow:hidden}
+.screen.active{display:flex}
+.scrollable{overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
+.scrollable::-webkit-scrollbar{display:none}
+#lockScreen{background:linear-gradient(160deg,#1a0a4a 0%,#0d0d1a 60%,#0a1628 100%);align-items:center;justify-content:center;flex-direction:column;gap:24px}
+.lock-logo{width:80px;height:80px;background:linear-gradient(135deg,var(--purple),var(--green));border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;color:#fff;box-shadow:0 8px 32px rgba(75,59,196,0.5)}
+.pin-dots{display:flex;gap:16px;margin:8px 0}
+.pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--text2);transition:all 0.2s}
+.pin-dot.filled{background:var(--purple-light);border-color:var(--purple-light)}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:260px}
+.pin-btn{height:64px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:22px;font-weight:600;cursor:pointer;transition:all 0.15s}
+.pin-btn:active{transform:scale(0.9);background:var(--purple)}
+.pin-btn.del{font-size:16px;color:var(--text2)}
+.pin-btn.empty{background:transparent;border:none;pointer-events:none}
+.pin-error{color:var(--red);font-size:13px;min-height:20px;text-align:center}
+.register-link{color:var(--purple-light);font-size:13px;cursor:pointer;text-decoration:underline}
+.bottomnav{display:flex;background:var(--surface);border-top:1px solid var(--border);padding:8px 0 16px;flex-shrink:0}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:6px 0}
+.nav-item .ico{font-size:20px}
+.nav-item .lbl{font-size:10px;color:var(--text3)}
+.nav-item.active .lbl{color:var(--purple-light)}
+.nav-qr{background:linear-gradient(135deg,var(--purple),var(--green));border-radius:50%;width:54px;height:54px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-top:-20px;border:3px solid var(--bg);cursor:pointer}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 8px;flex-shrink:0}
+.user-avatar{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--green));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
+.wallet-card{margin:12px 16px;background:linear-gradient(135deg,#1a0a4a,#0d2040);border-radius:20px;padding:20px;position:relative;overflow:hidden;border:1px solid rgba(108,92,231,0.3)}
+.wallet-card::before{content:'';position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:rgba(108,92,231,0.15)}
+.wallet-label{font-size:13px;color:var(--text2)}
+.wallet-amount{font-size:36px;font-weight:800;margin:4px 0;letter-spacing:-1px}
+.wallet-meta{font-size:12px;color:var(--text3)}
+.wallet-actions{display:flex;gap:8px;margin-top:16px}
+.w-btn{flex:1;background:rgba(255,255,255,0.1);border:none;color:#fff;padding:10px 8px;border-radius:12px;font-size:12px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.w-btn:active{background:rgba(108,92,231,0.4)}
+.section-title{font-size:16px;font-weight:700;padding:16px 16px 8px;display:flex;justify-content:space-between;align-items:center}
+.section-title a{font-size:12px;color:var(--purple-light);font-weight:400;cursor:pointer}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 16px 8px}
+.grid-item{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;padding:12px 4px;background:var(--surface2);border-radius:16px;border:1px solid var(--border)}
+.grid-item:active{background:var(--surface3)}
+.grid-item .ico{font-size:22px;width:44px;height:44px;background:var(--surface3);border-radius:12px;display:flex;align-items:center;justify-content:center}
+.grid-item .lbl{font-size:10px;color:var(--text2);text-align:center}
+.banner{margin:8px 16px;background:linear-gradient(90deg,#1a3a1a,#0d2a0d);border-radius:16px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border:1px solid rgba(0,184,148,0.2);cursor:pointer}
+.txn-item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer}
+.txn-ico{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.txn-info{flex:1}
+.txn-name{font-size:14px;font-weight:600}
+.txn-note{font-size:11px;color:var(--text3);margin-top:2px}
+.txn-amt{font-weight:700;font-size:15px}
+.txn-amt.cr{color:var(--green)}
+.txn-amt.dr{color:var(--red)}
+.txn-date{font-size:10px;color:var(--text3);margin-top:2px;text-align:right}
+.page-header{display:flex;align-items:center;gap:12px;padding:16px;flex-shrink:0;border-bottom:1px solid var(--border)}
+.back-btn{width:36px;height:36px;border-radius:10px;background:var(--surface2);border:none;color:var(--text);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center}
+.search-box{background:var(--surface2);border:1px solid var(--border);border-radius:12px;display:flex;align-items:center;gap:8px;padding:10px 14px;margin:4px 16px 8px}
+.search-box input{background:none;border:none;color:var(--text);font-size:15px;flex:1;outline:none}
+.search-box input::placeholder{color:var(--text3)}
+.contact-item{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--border)}
+.contact-item:active{background:var(--surface2)}
+.contact-avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0}
+.inp{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--text);font-size:15px;width:100%;outline:none;transition:border 0.2s;font-family:inherit}
+.inp:focus{border-color:var(--purple-light)}
+.inp-label{font-size:13px;color:var(--text2);margin-bottom:6px}
+.inp-group{margin:12px 16px}
+.primary-btn{background:linear-gradient(135deg,var(--purple),var(--purple-light));border:none;color:#fff;padding:15px;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;width:calc(100% - 32px);margin:12px 16px;transition:all 0.2s;font-family:inherit}
+.primary-btn:active{transform:scale(0.97);opacity:0.9}
+.primary-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+.qr-container{display:flex;flex-direction:column;align-items:center;padding:24px 16px;gap:16px}
+.qr-box{background:#fff;padding:20px;border-radius:20px}
+.msg-area{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.msg-area::-webkit-scrollbar{display:none}
+.msg-bubble{max-width:75%;padding:10px 14px;border-radius:18px;font-size:13px;line-height:1.4}
+.msg-bubble.sent{background:var(--purple);align-self:flex-end;border-bottom-right-radius:4px}
+.msg-bubble.recv{background:var(--surface2);align-self:flex-start;border-bottom-left-radius:4px}
+.msg-time{font-size:10px;color:var(--text3);margin-top:2px}
+.msg-time.r{align-self:flex-end}
+.msg-time.l{align-self:flex-start}
+.msg-input-row{display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--border);flex-shrink:0}
+.msg-input-row input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:24px;padding:10px 16px;color:var(--text);font-size:14px;outline:none;font-family:inherit}
+.send-btn{width:44px;height:44px;border-radius:50%;background:var(--purple);border:none;color:#fff;font-size:18px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.profile-header{background:linear-gradient(160deg,#1a0a4a,#0d0d1a);padding:32px 16px 24px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.profile-avatar{width:80px;height:80px;border-radius:24px;background:linear-gradient(135deg,var(--purple),var(--green));display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:#fff}
+.list-item{display:flex;align-items:center;gap:14px;padding:15px 16px;cursor:pointer;border-bottom:1px solid var(--border)}
+.list-item:active{background:var(--surface2)}
+.list-item .ico{font-size:20px;width:36px;text-align:center}
+.list-item .info{flex:1}
+.list-item .title{font-size:14px;font-weight:600}
+.list-item .sub{font-size:12px;color:var(--text3)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:100;display:none;align-items:flex-end;justify-content:center;max-width:430px}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:24px 24px 0 0;padding:24px 20px 32px;width:100%;max-height:85vh;overflow-y:auto}
+.modal::-webkit-scrollbar{display:none}
+.modal-title{font-size:18px;font-weight:700;margin-bottom:16px;text-align:center}
+.amt-display{font-size:48px;font-weight:800;text-align:center;letter-spacing:-2px;margin:8px 0}
+.chip{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:12px;color:var(--text2);cursor:pointer;display:inline-block;margin:4px}
+.chip:active{background:var(--purple);color:#fff;border-color:var(--purple)}
+.amt-quick{display:flex;flex-wrap:wrap;gap:4px;padding:0 16px 8px}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface3);color:var(--text);padding:12px 20px;border-radius:24px;font-size:13px;font-weight:600;opacity:0;transition:all 0.3s;z-index:300;white-space:nowrap;border:1px solid var(--border)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.status-bar{display:flex;justify-content:space-between;padding:8px 16px;font-size:11px;color:var(--text3);flex-shrink:0}
+.reg-form{padding:24px 20px}
+.upi-verify-box{margin:0 16px;border-radius:14px;padding:14px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;gap:12px;min-height:60px}
+.upi-verify-box.verified{border-color:var(--green);background:#00b89411}
+.upi-verify-box.error{border-color:var(--red);background:#e74c3c11}
+.upi-verify-icon{font-size:24px;flex-shrink:0}
+.upi-verify-name{font-size:15px;font-weight:700}
+.upi-verify-id{font-size:12px;color:var(--text3)}
+.steps{display:flex;align-items:center;gap:0;padding:12px 16px;flex-shrink:0}
+.step{display:flex;align-items:center;gap:6px;flex:1}
+.step-num{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid var(--border);color:var(--text3)}
+.step-num.active{background:var(--purple);border-color:var(--purple);color:#fff}
+.step-num.done{background:var(--green);border-color:var(--green);color:#fff}
+.step-label{font-size:11px;color:var(--text3)}
+.step-label.active{color:var(--text)}
+.step-line{flex:1;height:1px;background:var(--border);margin:0 6px}
+.step-line.done{background:var(--green)}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- LOCK SCREEN -->
+<div class="screen active" id="lockScreen">
+  <div style="font-size:13px;color:var(--text3);padding:48px 16px 0;text-align:center">MRECW Pay • Secure Payments</div>
+  <div class="lock-logo" style="margin:24px auto 8px">M</div>
+  <div style="font-size:28px;font-weight:700;text-align:center">MRECW Pay</div>
+  <div style="font-size:14px;color:var(--text2);text-align:center;margin-top:-16px">Secure · Fast · Smart</div>
+  <div id="pinDots" class="pin-dots"></div>
+  <div class="pin-error" id="pinError"></div>
+  <div class="pinpad" id="pinpad"></div>
+  <div class="register-link" id="regLink">New user? Create account</div>
+</div>
+
+<!-- REGISTER SCREEN -->
+<div class="screen" id="registerScreen">
+  <div class="status-bar"><span>MRECW Pay</span><span>5G 90%</span></div>
+  <div style="padding:16px"><button class="back-btn" onclick="showLock()">&#8592;</button></div>
+  <div class="reg-form scrollable">
+    <div style="font-size:24px;font-weight:800;margin-bottom:6px">Create Account</div>
+    <div style="font-size:14px;color:var(--text2);margin-bottom:24px">Join MRECW Pay — your campus payment app</div>
+    <div class="inp-group"><div class="inp-label">Full Name *</div><input class="inp" id="regName" placeholder="Your full name"></div>
+    <div class="inp-group"><div class="inp-label">Mobile Number *</div><input class="inp" id="regPhone" placeholder="10-digit mobile" maxlength="10" type="tel"></div>
+    <div class="inp-group"><div class="inp-label">Email</div><input class="inp" id="regEmail" placeholder="your@email.com" type="email"></div>
+    <div class="inp-group"><div class="inp-label">UPI ID (auto-generated if blank)</div><input class="inp" id="regUpi" placeholder="yourname@mrecwpay"></div>
+    <div class="inp-group"><div class="inp-label">Set 4-digit PIN *</div><input class="inp" id="regPin" placeholder="&bull;&bull;&bull;&bull;" maxlength="4" type="password" inputmode="numeric"></div>
+    <button class="primary-btn" onclick="doRegister()">Create Account</button>
+    <div style="height:40px"></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="screen" id="mainApp">
+  <div class="status-bar"><span>8:52</span><span>5G 90%</span></div>
+
+  <!-- HOME TAB -->
+  <div id="tabHome" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="user-avatar" id="homeAvatar">M</div>
+        <div>
+          <div style="font-size:15px;font-weight:700" id="homeGreet">Good Morning!</div>
+          <div style="font-size:11px;color:var(--text3)" id="homeUser">User</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:6px 10px;font-size:12px;cursor:pointer" onclick="showToast('&#128276; No new alerts')">&#128276;</div>
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:6px 10px;font-size:12px;cursor:pointer" onclick="showToast('&#10067; Help and Support')">?</div>
+      </div>
+    </div>
+    <div class="scrollable">
+      <div class="wallet-card" onclick="checkBalance()">
+        <div class="wallet-label">MRECW Wallet Balance</div>
+        <div class="wallet-amount" id="walletAmt">&#8377;0</div>
+        <div class="wallet-meta" id="walletMeta">UPI Linked</div>
+        <div class="wallet-actions">
+          <button class="w-btn" onclick="event.stopPropagation();startSendFlow()">&#128228;<span>Send</span></button>
+          <button class="w-btn" onclick="event.stopPropagation();openReceive()">&#128229;<span>Receive</span></button>
+          <button class="w-btn" onclick="event.stopPropagation();openAddMoney()">&#10133;<span>Add Money</span></button>
+          <button class="w-btn" onclick="event.stopPropagation();checkBalance()">&#128179;<span>Balance</span></button>
+        </div>
+      </div>
+      <div class="banner" onclick="showToast('&#127881; Refer friends, earn &#8377;200 each!')">
+        <div><div style="font-size:13px;font-weight:600;color:var(--green)">&#127873; Refer &amp; Earn</div><div style="font-size:11px;color:var(--text3);margin-top:2px">Get &#8377;200 for every friend you refer</div></div>
+        <div style="font-size:20px">&#8594;</div>
+      </div>
+      <div class="section-title">Money Transfers<a onclick="startSendFlow()">See all &#8594;</a></div>
+      <div class="grid4">
+        <div class="grid-item" onclick="startSendFlow()"><div class="ico">&#128241;</div><div class="lbl">To Mobile</div></div>
+        <div class="grid-item" onclick="startSendFlow()"><div class="ico">&#127963;&#65039;</div><div class="lbl">To Bank</div></div>
+        <div class="grid-item" onclick="openReceive()"><div class="ico">&#128229;</div><div class="lbl">Receive</div></div>
+        <div class="grid-item" onclick="checkBalance()"><div class="ico">&#128179;</div><div class="lbl">Balance</div></div>
+      </div>
+      <div class="section-title">Recharge &amp; Bills</div>
+      <div class="grid4">
+        <div class="grid-item" onclick="showToast('&#128241; Coming soon')"><div class="ico">&#9889;</div><div class="lbl">Mobile</div></div>
+        <div class="grid-item" onclick="showToast('&#128663; Coming soon')"><div class="ico">&#128663;</div><div class="lbl">FASTag</div></div>
+        <div class="grid-item" onclick="showToast('&#128161; Coming soon')"><div class="ico">&#128161;</div><div class="lbl">Electricity</div></div>
+        <div class="grid-item" onclick="showToast('&#128197; Coming soon')"><div class="ico">&#128197;</div><div class="lbl">Loan EMI</div></div>
+      </div>
+      <div class="section-title">Recent Transactions<a onclick="switchTab('history')">See all &#8594;</a></div>
+      <div id="homeTxns"></div>
+      <div style="height:80px"></div>
+    </div>
+  </div>
+
+  <!-- SEND TAB -->
+  <div id="tabSend" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+    <div class="page-header"><div style="font-size:17px;font-weight:700">Send Money</div></div>
+    <div style="padding:12px 16px;background:var(--surface2);border-bottom:1px solid var(--border);flex-shrink:0">
+      <div style="font-size:12px;color:var(--text2);margin-bottom:8px;font-weight:600">&#9000; Enter UPI ID directly</div>
+      <div style="display:flex;gap:8px">
+        <input class="inp" id="manualUpiInput" placeholder="e.g. name@mrecwpay" style="flex:1;padding:10px 12px;font-size:14px" oninput="onManualUpiType()">
+        <button style="background:var(--purple);border:none;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap" onclick="verifyManualUpi()">Verify &#8594;</button>
+      </div>
+      <div id="manualUpiResult" style="margin-top:8px;min-height:20px"></div>
+    </div>
+    <div style="padding:10px 16px 4px;font-size:12px;color:var(--text3);flex-shrink:0;font-weight:600">OR CHOOSE FROM CONTACTS</div>
+    <div class="search-box"><span>&#128269;</span><input id="searchContact" placeholder="Search name or mobile" oninput="filterContacts()"></div>
+    <div class="scrollable" id="contactList"></div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="tabHistory" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+    <div class="page-header"><div style="font-size:17px;font-weight:700">Transaction History</div></div>
+    <div style="display:flex;gap:8px;padding:8px 16px;flex-shrink:0">
+      <div class="chip" onclick="filterTxns('all')">All</div>
+      <div class="chip" onclick="filterTxns('cr')">Credit</div>
+      <div class="chip" onclick="filterTxns('dr')">Debit</div>
+    </div>
+    <div class="scrollable" id="historyList"></div>
+  </div>
+
+  <!-- CHAT TAB -->
+  <div id="tabChat" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+    <div class="page-header"><div style="font-size:17px;font-weight:700">Chats</div></div>
+    <div class="scrollable" id="chatList"></div>
+  </div>
+
+  <!-- PROFILE TAB -->
+  <div id="tabProfile" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+    <div class="scrollable">
+      <div class="profile-header">
+        <div class="profile-avatar" id="profileAvatar">M</div>
+        <div style="font-size:22px;font-weight:800" id="profileName">User</div>
+        <div style="font-size:14px;color:var(--text2)" id="profilePhone">+91 0000000000</div>
+        <div style="font-size:12px;color:var(--text3);background:var(--surface2);padding:6px 14px;border-radius:20px;margin-top:4px" id="profileUpi">user@mrecwpay</div>
+      </div>
+      <div class="section-title">Account</div>
+      <div class="list-item" onclick="checkBalance()"><div class="ico">&#128176;</div><div class="info"><div class="title">Check Balance</div><div class="sub">View wallet &amp; bank balance</div></div><div style="color:var(--text3)">&#8250;</div></div>
+      <div class="list-item" onclick="openAddMoney()"><div class="ico">&#10133;</div><div class="info"><div class="title">Add Money</div><div class="sub">Top up your wallet</div></div><div style="color:var(--text3)">&#8250;</div></div>
+      <div class="list-item" onclick="showToast('&#127970; Bank Account linked')"><div class="ico">&#127970;</div><div class="info"><div class="title">Bank Account</div><div class="sub">Linked &amp; Verified</div></div><div style="color:var(--text3)">&#8250;</div></div>
+      <div class="section-title">Security</div>
+      <div class="list-item" onclick="showToast('&#128272; Change PIN')"><div class="ico">&#128272;</div><div class="info"><div class="title">Change PIN</div><div class="sub">Update your lock PIN</div></div><div style="color:var(--text3)">&#8250;</div></div>
+      <div class="section-title">More</div>
+      <div class="list-item" onclick="showToast('&#127873; Refer &amp; earn &#8377;200')"><div class="ico">&#127873;</div><div class="info"><div class="title">Refer &amp; Earn</div><div class="sub">Invite friends, earn rewards</div></div><div style="color:var(--text3)">&#8250;</div></div>
+      <div class="list-item" onclick="doLogout()"><div class="ico">&#128682;</div><div class="info"><div class="title" style="color:var(--red)">Logout</div><div class="sub">Lock and sign out</div></div><div style="color:var(--text3)">&#8250;</div></div>
+      <div style="height:80px"></div>
+    </div>
+  </div>
+
+  <div class="bottomnav">
+    <div class="nav-item active" id="nav-home" onclick="switchTab('home')"><div class="ico">&#127968;</div><div class="lbl">Home</div></div>
+    <div class="nav-item" id="nav-history" onclick="switchTab('history')"><div class="ico">&#128336;</div><div class="lbl">History</div></div>
+    <div class="nav-qr" onclick="openQR()">&#11035;</div>
+    <div class="nav-item" id="nav-chat" onclick="switchTab('chat')"><div class="ico">&#128172;</div><div class="lbl">Chat</div></div>
+    <div class="nav-item" id="nav-profile" onclick="switchTab('profile')"><div class="ico">&#128100;</div><div class="lbl">Profile</div></div>
+  </div>
+</div>
+
+<!-- SEND MONEY MODAL (3 Steps) -->
+<div class="overlay" id="sendOverlay">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="steps">
+      <div class="step"><div class="step-num" id="snum1">1</div><div class="step-label" id="slbl1">UPI ID</div></div>
+      <div class="step-line" id="sline1"></div>
+      <div class="step"><div class="step-num" id="snum2">2</div><div class="step-label" id="slbl2">Amount</div></div>
+      <div class="step-line" id="sline2"></div>
+      <div class="step"><div class="step-num" id="snum3">3</div><div class="step-label" id="slbl3">Confirm</div></div>
+    </div>
+    <!-- Step 1 -->
+    <div id="sendStep1">
+      <div class="modal-title">Enter UPI ID</div>
+      <div class="inp-group">
+        <div class="inp-label">Recipient's UPI ID</div>
+        <div style="display:flex;gap:8px">
+          <input class="inp" id="upiInput" placeholder="name@mrecwpay or name@upi" style="flex:1" oninput="resetUpiVerify()">
+          <button id="verifyBtn" style="background:var(--purple);border:none;color:#fff;padding:12px 16px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap" onclick="verifyUPI()">Verify</button>
+        </div>
+      </div>
+      <div style="padding:4px 16px 8px">
+        <div style="font-size:12px;color:var(--text3);margin-bottom:8px">Quick pick from contacts</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px" id="quickUpiChips"></div>
+      </div>
+      <div id="upiVerifyResult" style="margin:4px 16px 12px;min-height:48px"></div>
+      <div style="display:flex;gap:10px;padding:0 16px">
+        <button class="primary-btn" style="margin:0;flex:1;background:var(--surface2)" onclick="closeSendModal()">Cancel</button>
+        <button class="primary-btn" id="nextToStep2Btn" style="margin:0;flex:1" onclick="goToStep2()" disabled>Next &#8594;</button>
+      </div>
+    </div>
+    <!-- Step 2 -->
+    <div id="sendStep2" style="display:none">
+      <div class="modal-title">Sending to <span id="sendToName" style="color:var(--purple-light)"></span></div>
+      <div style="background:var(--surface2);border-radius:12px;padding:10px 14px;margin:0 16px 12px;display:flex;align-items:center;gap:10px">
+        <div style="font-size:20px">&#9989;</div>
+        <div>
+          <div style="font-size:13px;font-weight:700" id="confirmedName2"></div>
+          <div style="font-size:11px;color:var(--text3)" id="confirmedUpi2"></div>
+        </div>
+      </div>
+      <div class="amt-display"><span style="font-size:24px;vertical-align:top;margin-top:12px;display:inline-block">&#8377;</span><span id="amtDisplay">0</span></div>
+      <div class="amt-quick">
+        <div class="chip" onclick="setAmt(100)">&#8377;100</div>
+        <div class="chip" onclick="setAmt(200)">&#8377;200</div>
+        <div class="chip" onclick="setAmt(500)">&#8377;500</div>
+        <div class="chip" onclick="setAmt(1000)">&#8377;1000</div>
+        <div class="chip" onclick="setAmt(2000)">&#8377;2000</div>
+      </div>
+      <div class="inp-group"><input class="inp" id="sendAmt" placeholder="Enter amount" type="number" inputmode="decimal" oninput="onAmtInput()"></div>
+      <div class="inp-group"><input class="inp" id="sendNote" placeholder="Add a note (optional)"></div>
+      <div style="display:flex;gap:10px;padding:0 16px">
+        <button class="primary-btn" style="margin:0;flex:1;background:var(--surface2)" onclick="backToStep1()">&#8592; Back</button>
+        <button class="primary-btn" id="nextToStep3Btn" style="margin:0;flex:1" onclick="goToStep3()" disabled>Review &#8594;</button>
+      </div>
+    </div>
+    <!-- Step 3 -->
+    <div id="sendStep3" style="display:none">
+      <div class="modal-title">Confirm Payment</div>
+      <div style="background:linear-gradient(135deg,#1a0a4a,#0d2040);border-radius:16px;margin:0 16px 16px;padding:20px;border:1px solid rgba(108,92,231,0.3)">
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px"><span style="color:var(--text2);font-size:13px">Paying To</span><span style="font-weight:700;font-size:14px" id="confirm_name"></span></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px"><span style="color:var(--text2);font-size:13px">UPI ID</span><span style="font-size:13px;color:var(--purple-light)" id="confirm_upi"></span></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px"><span style="color:var(--text2);font-size:13px">Amount</span><span style="font-weight:800;font-size:20px;color:var(--green)" id="confirm_amt"></span></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px"><span style="color:var(--text2);font-size:13px">Note</span><span style="font-size:13px" id="confirm_note"></span></div>
+        <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;justify-content:space-between"><span style="color:var(--text2);font-size:13px">Balance After</span><span style="font-size:14px;font-weight:700" id="confirm_bal_after"></span></div>
+      </div>
+      <div style="display:flex;gap:10px;padding:0 16px">
+        <button class="primary-btn" style="margin:0;flex:1;background:var(--surface2)" onclick="backToStep2()">&#8592; Back</button>
+        <button class="primary-btn" style="margin:0;flex:1;background:linear-gradient(135deg,#00b894,#00796B)" onclick="confirmSend()">&#9989; Pay Now</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD MONEY MODAL -->
+<div class="overlay" id="addMoneyOverlay">
+  <div class="modal">
+    <div class="modal-title">Add Money to Wallet</div>
+    <div class="inp-group"><div class="inp-label">Amount</div><input class="inp" id="addAmt" placeholder="Enter amount" type="number"></div>
+    <div class="amt-quick">
+      <div class="chip" onclick="document.getElementById('addAmt').value=500">&#8377;500</div>
+      <div class="chip" onclick="document.getElementById('addAmt').value=1000">&#8377;1000</div>
+      <div class="chip" onclick="document.getElementById('addAmt').value=2000">&#8377;2000</div>
+      <div class="chip" onclick="document.getElementById('addAmt').value=5000">&#8377;5000</div>
+    </div>
+    <div style="display:flex;gap:10px;padding:0 16px">
+      <button class="primary-btn" style="margin:0;flex:1;background:var(--surface2)" onclick="closeAddMoney()">Cancel</button>
+      <button class="primary-btn" style="margin:0;flex:1" onclick="confirmAddMoney()">Add Money</button>
+    </div>
+  </div>
+</div>
+
+<!-- RECEIVE MODAL -->
+<div class="overlay" id="receiveOverlay">
+  <div class="modal">
+    <div class="modal-title">Receive Money</div>
+    <div style="padding:0 16px 12px;display:flex;flex-direction:column;gap:10px">
+      <div style="background:var(--surface2);border-radius:14px;padding:16px"><div style="font-size:12px;color:var(--text3);margin-bottom:4px">Your UPI ID</div><div style="font-size:15px;font-weight:700;color:var(--purple-light)" id="rcvUpi"></div></div>
+      <div style="background:var(--surface2);border-radius:14px;padding:16px"><div style="font-size:12px;color:var(--text3);margin-bottom:4px">Mobile Number</div><div style="font-size:15px;font-weight:700" id="rcvPhone"></div></div>
+      <button class="primary-btn" style="margin:0;width:100%" onclick="openQR();document.getElementById('receiveOverlay').classList.remove('open')">Show QR Code</button>
+      <button class="primary-btn" style="margin:0;width:100%;background:var(--surface2)" onclick="document.getElementById('receiveOverlay').classList.remove('open')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- BALANCE MODAL -->
+<div class="overlay" id="balanceOverlay">
+  <div class="modal">
+    <div class="modal-title">Account Balance</div>
+    <div style="padding:0 16px 20px;display:flex;flex-direction:column;gap:12px">
+      <div style="background:linear-gradient(135deg,#1a0a4a,#0d2040);border-radius:16px;padding:20px;border:1px solid rgba(108,92,231,0.3)">
+        <div style="font-size:12px;color:var(--text2)">MRECW Wallet</div>
+        <div style="font-size:32px;font-weight:800;margin:4px 0" id="balWallet">&#8377;0</div>
+        <div style="font-size:11px;color:var(--green)">&#9679; Active</div>
+      </div>
+      <div style="background:linear-gradient(135deg,#0a2a1a,#0d1a0a);border-radius:16px;padding:20px;border:1px solid rgba(0,184,148,0.2)">
+        <div style="font-size:12px;color:var(--text2)">Linked Bank Account</div>
+        <div style="font-size:32px;font-weight:800;margin:4px 0" id="balBank">&#8377;0</div>
+        <div style="font-size:11px;color:var(--green)">&#9679; Linked</div>
+      </div>
+      <button class="primary-btn" style="margin:0;width:100%" onclick="document.getElementById('balanceOverlay').classList.remove('open')">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- QR MODAL -->
+<div class="overlay" id="qrOverlay" onclick="closeQR()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">My QR Code</div>
+    <div class="qr-container">
+      <div class="qr-box"><canvas id="qrCanvas" width="200" height="200"></canvas></div>
+      <div id="qrName" style="font-size:15px;font-weight:700;color:var(--text)"></div>
+      <div id="qrUpiId" style="font-size:13px;color:var(--text2)"></div>
+      <div style="font-size:12px;color:var(--text3)">Scan to pay me on MRECW Pay</div>
+      <div style="display:flex;gap:12px;width:100%">
+        <button class="primary-btn" style="margin:0;flex:1" onclick="showToast('&#128228; QR shared!')">Share QR</button>
+        <button class="primary-btn" style="margin:0;flex:1;background:var(--surface2)" onclick="closeQR()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHAT SCREEN -->
+<div class="screen" id="chatScreen" style="background:var(--bg)">
+  <div class="page-header">
+    <button class="back-btn" onclick="closeChatScreen()">&#8592;</button>
+    <div style="flex:1">
+      <div style="font-size:15px;font-weight:700" id="chatWithName"></div>
+      <div style="font-size:11px;color:var(--green)">&#9679; Online</div>
+    </div>
+    <button style="background:var(--purple);border:none;color:#fff;padding:8px 14px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer" onclick="sendMoneyFromChat()">&#128184; Pay</button>
+  </div>
+  <div class="msg-area" id="msgArea"></div>
+  <div class="msg-input-row">
+    <input id="msgInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendMsg()">
+    <button class="send-btn" onclick="sendMsg()">&#8594;</button>
+  </div>
+</div>
+
+<script>
+var DB={users:{},currentUser:null,contacts:[
+  {name:'Ravi Kumar',phone:'9876543210',upi:'ravi@mrecwpay',color:'#6c5ce7'},
+  {name:'Priya Sharma',phone:'9876543211',upi:'priya@mrecwpay',color:'#00b894'},
+  {name:'Arjun Reddy',phone:'9876543212',upi:'arjun@mrecwpay',color:'#fd9644'},
+  {name:'Sneha Patel',phone:'9876543213',upi:'sneha@mrecwpay',color:'#e84393'},
+  {name:'Vikram Singh',phone:'9876543214',upi:'vikram@mrecwpay',color:'#0984e3'},
+  {name:'Ananya Nair',phone:'9876543215',upi:'ananya@mrecwpay',color:'#00cec9'},
+  {name:'Rohit Mehta',phone:'9876543216',upi:'rohit@mrecwpay',color:'#a29bfe'},
+  {name:'Divya Krishnan',phone:'9876543217',upi:'divya@mrecwpay',color:'#fab1a0'},
+]};
+function loadDB(){try{var d=localStorage.getItem('mrecwpay3');if(d)DB=Object.assign(DB,JSON.parse(d));}catch(e){}}
+function saveDB(){try{localStorage.setItem('mrecwpay3',JSON.stringify(DB));}catch(e){}}
+loadDB();
+var pinInput='';
+function buildPinPad(){
+  var dots=document.getElementById('pinDots');dots.innerHTML='';
+  for(var i=0;i<4;i++){var d=document.createElement('div');d.className='pin-dot';d.id='dot'+i;dots.appendChild(d);}
+  var pad=document.getElementById('pinpad');pad.innerHTML='';
+  ['1','2','3','4','5','6','7','8','9','','0','&#8592;'].forEach(function(k){
+    var b=document.createElement('button');
+    b.className='pin-btn'+(k===''?' empty':k==='&#8592;'?' del':'');
+    b.innerHTML=k;
+    if(k!==''){var kk=k;b.onclick=function(){pinKey(kk);};}
+    pad.appendChild(b);
+  });
+}
+function pinKey(k){
+  if(k==='&#8592;'){if(pinInput.length>0)pinInput=pinInput.slice(0,-1);}
+  else if(pinInput.length<4)pinInput+=k;
+  updateDots();
+  if(pinInput.length===4)setTimeout(checkPin,150);
+}
+function updateDots(){
+  for(var i=0;i<4;i++){var d=document.getElementById('dot'+i);if(d)d.className='pin-dot'+(i<pinInput.length?' filled':'');}
+}
+function checkPin(){
+  var u=DB.currentUser&&DB.users[DB.currentUser];
+  var pin=u?u.pin:'1234';
+  if(pinInput===pin){document.getElementById('pinError').textContent='';pinInput='';updateDots();showMainApp();}
+  else{document.getElementById('pinError').textContent='Wrong PIN, try again';pinInput='';updateDots();}
+}
+function showLock(){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');s.style.display='none';});
+  document.getElementById('lockScreen').style.display='flex';
+  document.getElementById('lockScreen').classList.add('active');
+  pinInput='';updateDots();buildPinPad();
+}
+function showMainApp(){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');s.style.display='none';});
+  document.getElementById('mainApp').style.display='flex';
+  document.getElementById('mainApp').classList.add('active');
+  loadUserProfile();renderHome();renderContacts();renderHistory();renderChatList();switchTab('home');
+}
+function showRegister(){
+  document.getElementById('lockScreen').style.display='none';
+  document.getElementById('registerScreen').style.display='flex';
+  document.getElementById('registerScreen').classList.add('active');
+}
+document.getElementById('regLink').onclick=showRegister;
+function doRegister(){
+  var name=document.getElementById('regName').value.trim();
+  var phone=document.getElementById('regPhone').value.trim();
+  var email=document.getElementById('regEmail').value.trim();
+  var upi=document.getElementById('regUpi').value.trim()||phone+'@mrecwpay';
+  var pin=document.getElementById('regPin').value.trim();
+  if(!name||!phone||!pin){showToast('Fill all required fields');return;}
+  if(phone.length!==10){showToast('Enter valid 10-digit mobile');return;}
+  if(pin.length!==4){showToast('PIN must be 4 digits');return;}
+  var uid='u_'+phone;
+  DB.users[uid]={name:name,phone:phone,email:email,upi:upi,pin:pin,wallet:1000,bank:25000,txns:[],chats:{}};
+  DB.currentUser=uid;saveDB();showToast('Welcome, '+name+'!');showMainApp();
+}
+function currentUser(){return DB.currentUser?DB.users[DB.currentUser]:null;}
+function loadUserProfile(){
+  var u=currentUser();if(!u)return;
+  var init=u.name.charAt(0).toUpperCase();
+  document.getElementById('homeAvatar').textContent=init;
+  document.getElementById('profileAvatar').textContent=init;
+  document.getElementById('homeUser').textContent=u.name;
+  document.getElementById('profileName').textContent=u.name;
+  document.getElementById('profilePhone').textContent='+91 '+u.phone;
+  document.getElementById('profileUpi').textContent=u.upi;
+  document.getElementById('homeGreet').textContent=greeting();
+  document.getElementById('walletAmt').textContent='&#8377;'+u.wallet.toLocaleString('en-IN');
+  document.getElementById('walletMeta').textContent='UPI: '+u.upi;
+  document.getElementById('rcvUpi').textContent=u.upi;
+  document.getElementById('rcvPhone').textContent='+91 '+u.phone;
+  document.getElementById('qrName').textContent=u.name;
+  document.getElementById('qrUpiId').textContent=u.upi;
+}
+function greeting(){var h=new Date().getHours();return h<12?'Good Morning!':h<17?'Good Afternoon!':'Good Evening!';}
+var tabs=['home','send','history','chat','profile'];
+function switchTab(t){
+  tabs.forEach(function(n){
+    var el=document.getElementById('tab'+n.charAt(0).toUpperCase()+n.slice(1));
+    if(el)el.style.display='none';
+    var nav=document.getElementById('nav-'+n);
+    if(nav)nav.classList.remove('active');
+  });
+  var target=document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1));
+  if(target)target.style.display='flex';
+  var nav=document.getElementById('nav-'+t);
+  if(nav)nav.classList.add('active');
+}
+function renderHome(){
+  var u=currentUser();if(!u)return;
+  document.getElementById('walletAmt').innerHTML='&#8377;'+u.wallet.toLocaleString('en-IN');
+  var txns=(u.txns||[]).slice(0,5);
+  document.getElementById('homeTxns').innerHTML=txns.length?txns.map(txnHTML).join(''):'<div style="padding:24px;text-align:center;color:var(--text3);font-size:13px">No transactions yet</div>';
+}
+function txnHTML(t){
+  var c=DB.contacts.find(function(x){return x.name===t.name;})||{color:'#6c5ce7'};
+  var ico=t.type==='cr'?'&#128229;':'&#128228;';
+  var sign=t.type==='cr'?'+':'-';
+  return '<div class="txn-item"><div class="txn-ico" style="background:'+c.color+'22">'+ico+'</div><div class="txn-info"><div class="txn-name">'+t.name+'</div><div class="txn-note">'+(t.note||'Transfer')+' &bull; '+(t.upi||'')+'</div></div><div><div class="txn-amt '+t.type+'">'+sign+'&#8377;'+Number(t.amt).toLocaleString('en-IN')+'</div><div class="txn-date">'+t.date+'</div></div></div>';
+}
+function renderContacts(){
+  document.getElementById('contactList').innerHTML=DB.contacts.map(contactHTML).join('');
+  document.getElementById('quickUpiChips').innerHTML=DB.contacts.slice(0,6).map(function(c){
+    return '<div class="chip" onclick="prefillUpi(\''+c.upi+'\',\''+c.name+'\')">'+c.name.split(' ')[0]+'</div>';
+  }).join('');
+}
+function contactHTML(c){
+  return '<div class="contact-item" onclick=\'openSendModalWithContact('+JSON.stringify(c)+')\'>'+
+    '<div class="contact-avatar" style="background:'+c.color+'33;color:'+c.color+'">'+c.name.charAt(0)+'</div>'+
+    '<div style="flex:1"><div style="font-size:14px;font-weight:600">'+c.name+'</div><div style="font-size:12px;color:var(--text3)">'+c.upi+'</div></div>'+
+    '<div style="font-size:12px;color:var(--purple-light);font-weight:600">Pay &#8594;</div></div>';
+}
+function filterContacts(){
+  var q=document.getElementById('searchContact').value.toLowerCase();
+  var f=DB.contacts.filter(function(c){return c.name.toLowerCase().includes(q)||c.phone.includes(q)||c.upi.toLowerCase().includes(q);});
+  document.getElementById('contactList').innerHTML=f.map(contactHTML).join('');
+}
+var verifiedUpi=null,verifiedName=null;
+function getKnownUpis(){
+  var known={};
+  DB.contacts.forEach(function(c){known[c.upi.toLowerCase()]=c.name;});
+  Object.values(DB.users).forEach(function(u){if(u.upi)known[u.upi.toLowerCase()]=u.name;});
+  return known;
+}
+function verifyUPI(){
+  var val=document.getElementById('upiInput').value.trim();
+  if(!val){showToast('Enter a UPI ID first');return;}
+  var resultEl=document.getElementById('upiVerifyResult');
+  var nextBtn=document.getElementById('nextToStep2Btn');
+  resultEl.innerHTML='<div style="color:var(--text3);font-size:13px">Verifying UPI ID...</div>';
+  nextBtn.disabled=true;verifiedUpi=null;verifiedName=null;
+  setTimeout(function(){
+    var known=getKnownUpis();var valLower=val.toLowerCase();
+    if(!val.includes('@')){
+      resultEl.innerHTML='<div class="upi-verify-box error"><div class="upi-verify-icon">&#10060;</div><div><div class="upi-verify-name">Invalid UPI ID</div><div class="upi-verify-id">UPI ID must contain @ (e.g. name@mrecwpay)</div></div></div>';
+      return;
+    }
+    if(known[valLower]){
+      verifiedUpi=val;verifiedName=known[valLower];
+      resultEl.innerHTML='<div class="upi-verify-box verified"><div class="upi-verify-icon">&#9989;</div><div><div class="upi-verify-name">'+verifiedName+'</div><div class="upi-verify-id">'+val+' &bull; Verified</div></div></div>';
+      nextBtn.disabled=false;
+    } else {
+      verifiedUpi=val;verifiedName=val.split('@')[0];
+      resultEl.innerHTML='<div class="upi-verify-box" style="border-color:var(--orange);background:#fd964411"><div class="upi-verify-icon">&#9888;&#65039;</div><div><div class="upi-verify-name" style="color:var(--orange)">'+verifiedName+'</div><div class="upi-verify-id">'+val+' &bull; Unregistered UPI</div></div></div>';
+      nextBtn.disabled=false;
+    }
+  },900);
+}
+function resetUpiVerify(){
+  verifiedUpi=null;verifiedName=null;
+  document.getElementById('upiVerifyResult').innerHTML='';
+  document.getElementById('nextToStep2Btn').disabled=true;
+}
+function prefillUpi(upi,name){
+  document.getElementById('upiInput').value=upi;
+  verifiedUpi=upi;verifiedName=name;
+  document.getElementById('upiVerifyResult').innerHTML='<div class="upi-verify-box verified"><div class="upi-verify-icon">&#9989;</div><div><div class="upi-verify-name">'+name+'</div><div class="upi-verify-id">'+upi+' &bull; Verified</div></div></div>';
+  document.getElementById('nextToStep2Btn').disabled=false;
+}
+function onManualUpiType(){document.getElementById('manualUpiResult').innerHTML='';}
+function verifyManualUpi(){
+  var val=document.getElementById('manualUpiInput').value.trim();
+  if(!val){showToast('Enter UPI ID');return;}
+  if(!val.includes('@')){document.getElementById('manualUpiResult').innerHTML='<div style="color:var(--red);font-size:12px">Invalid UPI - must contain @</div>';return;}
+  document.getElementById('manualUpiResult').innerHTML='<div style="color:var(--text3);font-size:12px">Verifying...</div>';
+  setTimeout(function(){
+    var known=getKnownUpis();
+    var name=known[val.toLowerCase()]||val.split('@')[0];
+    var found=!!known[val.toLowerCase()];
+    document.getElementById('manualUpiResult').innerHTML='<div style="color:'+(found?'var(--green)':'var(--orange)')+';font-size:12px">'+(found?'Verified':'Unregistered UPI')+': '+name+'</div>';
+    setTimeout(function(){openSendModalWithContact({name:name,upi:val,color:'#6c5ce7'});},500);
+  },800);
+}
+var currentStep=1;
+function startSendFlow(){switchTab('send');}
+function openSendModalWithContact(c){
+  prefillUpi(c.upi,c.name);
+  document.getElementById('sendOverlay').classList.add('open');
+  showSendStep(1);
+}
+function closeSendModal(){document.getElementById('sendOverlay').classList.remove('open');resetUpiVerify();}
+function showSendStep(n){
+  currentStep=n;
+  ['sendStep1','sendStep2','sendStep3'].forEach(function(id,i){document.getElementById(id).style.display=i+1===n?'block':'none';});
+  for(var i=1;i<=3;i++){
+    var num=document.getElementById('snum'+i);var lbl=document.getElementById('slbl'+i);
+    if(i<n){num.className='step-num done';num.textContent='v';}
+    else if(i===n){num.className='step-num active';num.textContent=i;lbl.className='step-label active';}
+    else{num.className='step-num';num.textContent=i;lbl.className='step-label';}
+  }
+  for(var j=1;j<=2;j++){document.getElementById('sline'+j).className='step-line'+(j<n?' done':'');}
+}
+function goToStep2(){
+  if(!verifiedUpi){showToast('Please verify UPI ID first');return;}
+  document.getElementById('sendToName').textContent=verifiedName;
+  document.getElementById('confirmedName2').textContent=verifiedName;
+  document.getElementById('confirmedUpi2').textContent=verifiedUpi;
+  document.getElementById('sendAmt').value='';
+  document.getElementById('sendNote').value='';
+  document.getElementById('amtDisplay').textContent='0';
+  document.getElementById('nextToStep3Btn').disabled=true;
+  showSendStep(2);
+}
+function backToStep1(){showSendStep(1);}
+function backToStep2(){showSendStep(2);}
+function onAmtInput(){
+  var v=document.getElementById('sendAmt').value;
+  document.getElementById('amtDisplay').textContent=v||'0';
+  document.getElementById('nextToStep3Btn').disabled=!v||parseFloat(v)<=0;
+}
+function setAmt(v){
+  document.getElementById('sendAmt').value=v;
+  document.getElementById('amtDisplay').textContent=v;
+  document.getElementById('nextToStep3Btn').disabled=false;
+}
+function goToStep3(){
+  var u=currentUser();if(!u)return;
+  var amt=parseFloat(document.getElementById('sendAmt').value);
+  if(!amt||amt<=0){showToast('Enter valid amount');return;}
+  if(amt>u.wallet){showToast('Insufficient balance. Wallet: &#8377;'+u.wallet.toLocaleString('en-IN'));return;}
+  var note=document.getElementById('sendNote').value||'Transfer';
+  document.getElementById('confirm_name').textContent=verifiedName;
+  document.getElementById('confirm_upi').textContent=verifiedUpi;
+  document.getElementById('confirm_amt').innerHTML='&#8377;'+amt.toLocaleString('en-IN');
+  document.getElementById('confirm_note').textContent=note;
+  document.getElementById('confirm_bal_after').innerHTML='&#8377;'+(u.wallet-amt).toLocaleString('en-IN');
+  showSendStep(3);
+}
+function confirmSend(){
+  var u=currentUser();if(!u)return;
+  var amt=parseFloat(document.getElementById('sendAmt').value);
+  if(!amt||amt>u.wallet){showToast('Invalid');return;}
+  u.wallet-=amt;
+  var note=document.getElementById('sendNote').value||'Transfer';
+  u.txns=u.txns||[];
+  u.txns.unshift({type:'dr',name:verifiedName,upi:verifiedUpi,amt:amt,note:note,date:new Date().toLocaleDateString('en-IN')});
+  saveDB();closeSendModal();loadUserProfile();renderHome();renderHistory();
+  showToast('Sent &#8377;'+amt.toLocaleString('en-IN')+' to '+verifiedName+'!');
+}
+function openAddMoney(){document.getElementById('addMoneyOverlay').classList.add('open');}
+function closeAddMoney(){document.getElementById('addMoneyOverlay').classList.remove('open');}
+function confirmAddMoney(){
+  var u=currentUser();if(!u)return;
+  var amt=parseFloat(document.getElementById('addAmt').value);
+  if(!amt||amt<=0){showToast('Enter valid amount');return;}
+  u.wallet+=amt;
+  u.txns=u.txns||[];
+  u.txns.unshift({type:'cr',name:'Self (Added)',upi:'wallet@mrecwpay',amt:amt,note:'Added to wallet',date:new Date().toLocaleDateString('en-IN')});
+  saveDB();closeAddMoney();loadUserProfile();renderHome();renderHistory();
+  showToast('&#8377;'+amt.toLocaleString('en-IN')+' added to wallet!');
+}
+function openReceive(){document.getElementById('receiveOverlay').classList.add('open');}
+function checkBalance(){
+  var u=currentUser();if(!u)return;
+  document.getElementById('balWallet').innerHTML='&#8377;'+u.wallet.toLocaleString('en-IN');
+  document.getElementById('balBank').innerHTML='&#8377;'+(u.bank||25000).toLocaleString('en-IN');
+  document.getElementById('balanceOverlay').classList.add('open');
+}
+function renderHistory(filter){
+  var u=currentUser();if(!u)return;
+  var txns=u.txns||[];
+  if(filter==='cr')txns=txns.filter(function(t){return t.type==='cr';});
+  if(filter==='dr')txns=txns.filter(function(t){return t.type==='dr';});
+  document.getElementById('historyList').innerHTML=txns.length?txns.map(txnHTML).join(''):'<div style="padding:40px;text-align:center;color:var(--text3)">No transactions yet</div>';
+}
+function filterTxns(f){renderHistory(f);}
+function openQR(){
+  document.getElementById('qrOverlay').classList.add('open');
+  var u=currentUser();if(!u)return;drawQR(u.upi+'|'+u.name);
+}
+function closeQR(){document.getElementById('qrOverlay').classList.remove('open');}
+function drawQR(data){
+  var canvas=document.getElementById('qrCanvas'),ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,200,200);ctx.fillStyle='#000';
+  var seed=Array.from(data).reduce(function(a,c){return a+c.charCodeAt(0);},0);
+  for(var i=2;i<18;i++)for(var j=2;j<18;j++){if(((seed*31+i*17+j*13)%97)>40)ctx.fillRect(j*10,i*10,9,9);}
+  [[0,0],[0,13],[13,0]].forEach(function(rc){
+    var r=rc[0],c=rc[1];
+    ctx.fillStyle='#000';ctx.fillRect(c*10,r*10,70,70);
+    ctx.fillStyle='#fff';ctx.fillRect(c*10+10,r*10+10,50,50);
+    ctx.fillStyle='#000';ctx.fillRect(c*10+20,r*10+20,30,30);
+  });
+  ctx.fillStyle='#4B3BC4';ctx.fillRect(80,80,40,40);
+  ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText('M',100,103);
+}
+var chatWith=null,chatMessages={};
+function renderChatList(){
+  document.getElementById('chatList').innerHTML=DB.contacts.map(function(c){
+    var msgs=chatMessages[c.name]||[];var last=msgs[msgs.length-1];
+    return '<div class="contact-item" onclick=\'openChat('+JSON.stringify(c)+')\'>'+
+      '<div class="contact-avatar" style="background:'+c.color+'33;color:'+c.color+'">'+c.name.charAt(0)+'</div>'+
+      '<div style="flex:1"><div style="font-size:14px;font-weight:600">'+c.name+'</div><div style="font-size:12px;color:var(--text3)">'+(last?last.text:'Say hello!')+'</div></div>'+
+      '<div style="font-size:10px;color:var(--text3)">'+(last?last.time:'')+'</div></div>';
+  }).join('');
+}
+function openChat(c){
+  chatWith=c;
+  document.getElementById('chatWithName').textContent=c.name;
+  document.getElementById('mainApp').style.display='none';
+  document.getElementById('chatScreen').style.display='flex';
+  document.getElementById('chatScreen').classList.add('active');
+  renderMessages();setTimeout(function(){var a=document.getElementById('msgArea');a.scrollTop=a.scrollHeight;},100);
+}
+function closeChatScreen(){
+  document.getElementById('chatScreen').classList.remove('active');
+  document.getElementById('chatScreen').style.display='none';
+  document.getElementById('mainApp').style.display='flex';renderChatList();
+}
+function renderMessages(){
+  var msgs=chatMessages[chatWith.name]||[];
+  var area=document.getElementById('msgArea');
+  area.innerHTML=msgs.length?msgs.map(function(m){return '<div class="msg-bubble '+(m.from==='me'?'sent':'recv')+'">'+m.text+'</div><div class="msg-time '+(m.from==='me'?'r':'l')+'">'+m.time+'</div>';}).join(''):'<div style="text-align:center;color:var(--text3);font-size:12px;padding:20px">Start a conversation!</div>';
+  area.scrollTop=area.scrollHeight;
+}
+function sendMsg(){
+  var inp=document.getElementById('msgInput');var txt=inp.value.trim();if(!txt)return;
+  if(!chatMessages[chatWith.name])chatMessages[chatWith.name]=[];
+  var time=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  chatMessages[chatWith.name].push({from:'me',text:txt,time:time});inp.value='';renderMessages();
+  setTimeout(function(){
+    var replies=['Sure!','Got it!','Thanks!','OK!','On it!','Will do!','Send me your UPI ID!'];
+    chatMessages[chatWith.name].push({from:'them',text:replies[Math.floor(Math.random()*replies.length)],time:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})});
+    renderMessages();
+  },1000+Math.random()*700);
+}
+function sendMoneyFromChat(){if(!chatWith)return;closeChatScreen();setTimeout(function(){openSendModalWithContact(chatWith);},300);}
+function doLogout(){DB.currentUser=null;saveDB();showToast('Logged out!');setTimeout(showLock,800);}
+function showToast(msg){
+  var t=document.getElementById('toast');t.innerHTML=msg;t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show');},2500);
+}
+buildPinPad();
+if(!DB.users['demo']){
+  DB.users['demo']={name:'MRECW Student',phone:'9000000000',email:'student@mrecw.ac.in',upi:'student@mrecwpay',pin:'1234',wallet:5000,bank:25000,
+    txns:[
+      {type:'cr',name:'Ravi Kumar',upi:'ravi@mrecwpay',amt:500,note:'Canteen split',date:'14/03/2026'},
+      {type:'dr',name:'Priya Sharma',upi:'priya@mrecwpay',amt:200,note:'Coffee',date:'13/03/2026'},
+      {type:'cr',name:'Arjun Reddy',upi:'arjun@mrecwpay',amt:1000,note:'Book deposit',date:'12/03/2026'},
+    ],chats:{}};
+  DB.currentUser='demo';saveDB();
+}
+</script>
+</body>
+</html>
